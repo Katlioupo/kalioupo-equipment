@@ -1,11 +1,11 @@
 package com.kalioupo.equipment.client;
 
 import com.kalioupo.equipment.KalioupoEquipment;
-import com.kalioupo.equipment.config.ModConfig;
 import com.kalioupo.equipment.network.CastLightningPayload;
 import com.kalioupo.equipment.network.ChargeSyncPayload;
 import com.kalioupo.equipment.registry.ModItems;
 import com.kalioupo.equipment.skill.AmethystSkill;
+import com.kalioupo.equipment.skill.SkillParticles;
 import com.kalioupo.equipment.skill.Sockets;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -149,7 +149,7 @@ public final class AmethystClient {
 
 	private static void spawnHandSparks(Minecraft client) {
 		if (charge < AmethystSkill.MAX_CHARGE || !holdingChargeable(client) || client.level == null
-			|| !ModConfig.get().particlesEnabled()) {
+			|| SkillParticles.level() < SkillParticles.MEDIUM) {
 			return;
 		}
 
@@ -183,15 +183,22 @@ public final class AmethystClient {
 	 * The glint is invisible under some shader packs, so the blade also sheds starlight.
 	 *
 	 * <p>Sparse on purpose: the emitter sits just off the blade tip instead of in front of the
-	 * camera, and one particle every 8 ticks is enough to read as "this thing glows" without
-	 * parking a bright dot in the middle of the screen while you aim at something below you.</p>
+	 * camera, so it reads as "this thing glows" without parking a bright dot in the middle of the
+	 * screen. The config level decides how often it fires: 8 / 16 / 32 ticks, or never.</p>
 	 */
 	private static void spawnStarlightSparkle(Minecraft client) {
-		if (!holdingStarlight(client) || client.level == null || !ModConfig.get().particlesEnabled()) {
+		if (!holdingStarlight(client) || client.level == null) {
 			return;
 		}
 
-		if (client.player.tickCount % 8 != 0) {
+		int interval = switch (SkillParticles.level()) {
+			case SkillParticles.HIGH -> 8;
+			case SkillParticles.MEDIUM -> 16;
+			case SkillParticles.LOW -> 32;
+			default -> 0;
+		};
+
+		if (interval <= 0 || client.player.tickCount % interval != 0) {
 			return;
 		}
 

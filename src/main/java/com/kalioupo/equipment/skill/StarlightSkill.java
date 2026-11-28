@@ -1,6 +1,5 @@
 package com.kalioupo.equipment.skill;
 
-import com.kalioupo.equipment.config.ModConfig;
 import com.kalioupo.equipment.registry.ModComponents;
 import com.kalioupo.equipment.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
@@ -274,16 +273,25 @@ public final class StarlightSkill {
 		level.playSound(null, player.getX(), player.getY(), player.getZ(),
 			SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 1.4F);
 
-		if (ModConfig.get().particlesEnabled()) {
-			for (int i = 0; i < 40; i++) {
-				double angle = i * (Math.PI * 2.0 / 20.0);
-				double radius = 0.4 + (i / 20.0) * 1.4;
-				level.sendParticles(ParticleTypes.END_ROD,
-					player.getX() + Math.cos(angle) * radius,
-					player.getY() + (i % 20) * 0.1,
-					player.getZ() + Math.sin(angle) * radius,
-					1, 0.0, 0.03, 0.0, 0.0);
+		int skip = switch (SkillParticles.level()) {
+			case SkillParticles.HIGH -> 1;
+			case SkillParticles.MEDIUM -> 2;
+			case SkillParticles.LOW -> 4;
+			default -> 0;
+		};
+
+		for (int i = 0; i < 40 && skip > 0; i++) {
+			if (i % skip != 0) {
+				continue;
 			}
+
+			double angle = i * (Math.PI * 2.0 / 20.0);
+			double radius = 0.4 + (i / 20.0) * 1.4;
+			level.sendParticles(ParticleTypes.END_ROD,
+				player.getX() + Math.cos(angle) * radius,
+				player.getY() + (i % 20) * 0.1,
+				player.getZ() + Math.sin(angle) * radius,
+				1, 0.0, 0.03, 0.0, 0.0);
 		}
 
 		finish(player, held);
@@ -300,12 +308,27 @@ public final class StarlightSkill {
 		level.playSound(null, eye.x, eye.y, eye.z, SoundEvents.WARDEN_SONIC_BOOM,
 			SoundSource.PLAYERS, 3.0F, 1.15F);
 
-		if (ModConfig.get().particlesEnabled()) {
-			for (double d = 0.0; d <= length; d += 0.7) {
-				Vec3 point = eye.add(look.scale(d));
-				level.sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
+		int density = SkillParticles.level();
+
+		if (density > SkillParticles.OFF) {
+			// the sonic line is the part that blocks the view: medium onward it is half as dense,
+			// and at low it is dropped entirely in favour of a sparse end-rod trail
+			if (density >= SkillParticles.MEDIUM) {
+				double sonicStep = density >= SkillParticles.HIGH ? 0.7 : 1.4;
+
+				for (double d = 0.0; d <= length; d += sonicStep) {
+					Vec3 point = eye.add(look.scale(d));
+					level.sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
+				}
 			}
-			for (double d = 0.0; d <= length; d += 1.6) {
+
+			double rodStep = switch (density) {
+				case SkillParticles.HIGH -> 1.6;
+				case SkillParticles.MEDIUM -> 3.2;
+				default -> 4.0;
+			};
+
+			for (double d = 0.0; d <= length; d += rodStep) {
 				Vec3 point = eye.add(look.scale(d));
 				level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z, 1, 0.06, 0.06, 0.06, 0.0);
 			}
@@ -363,28 +386,35 @@ public final class StarlightSkill {
 			return false;
 		}
 
-		boolean particles = ModConfig.get().particlesEnabled();
+		int portalCount = switch (SkillParticles.level()) {
+			case SkillParticles.HIGH -> 24;
+			case SkillParticles.MEDIUM -> 12;
+			case SkillParticles.LOW -> 6;
+			default -> 0;
+		};
+		int arrivalCount = switch (SkillParticles.level()) {
+			case SkillParticles.HIGH -> 30;
+			case SkillParticles.MEDIUM -> 15;
+			case SkillParticles.LOW -> 8;
+			default -> 0;
+		};
 
-		if (particles) {
-			for (int i = 0; i < 24; i++) {
-				level.sendParticles(ParticleTypes.PORTAL,
-					from.x + (level.getRandom().nextDouble() - 0.5) * 0.8,
-					from.y + level.getRandom().nextDouble() * 1.8,
-					from.z + (level.getRandom().nextDouble() - 0.5) * 0.8,
-					1, 0.0, 0.0, 0.0, 0.15);
-			}
+		for (int i = 0; i < portalCount; i++) {
+			level.sendParticles(ParticleTypes.PORTAL,
+				from.x + (level.getRandom().nextDouble() - 0.5) * 0.8,
+				from.y + level.getRandom().nextDouble() * 1.8,
+				from.z + (level.getRandom().nextDouble() - 0.5) * 0.8,
+				1, 0.0, 0.0, 0.0, 0.15);
 		}
 
 		player.teleportTo(safe.x, safe.y, safe.z);
 
-		if (particles) {
-			for (int i = 0; i < 30; i++) {
-				level.sendParticles(ParticleTypes.END_ROD,
-					safe.x + (level.getRandom().nextDouble() - 0.5) * 1.0,
-					safe.y + level.getRandom().nextDouble() * 1.8,
-					safe.z + (level.getRandom().nextDouble() - 0.5) * 1.0,
-					1, 0.0, 0.02, 0.0, 0.02);
-			}
+		for (int i = 0; i < arrivalCount; i++) {
+			level.sendParticles(ParticleTypes.END_ROD,
+				safe.x + (level.getRandom().nextDouble() - 0.5) * 1.0,
+				safe.y + level.getRandom().nextDouble() * 1.8,
+				safe.z + (level.getRandom().nextDouble() - 0.5) * 1.0,
+				1, 0.0, 0.02, 0.0, 0.02);
 		}
 
 		level.playSound(null, safe.x, safe.y, safe.z, SoundEvents.ENDERMAN_TELEPORT,

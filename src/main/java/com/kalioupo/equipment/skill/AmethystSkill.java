@@ -1,6 +1,5 @@
 package com.kalioupo.equipment.skill;
 
-import com.kalioupo.equipment.config.ModConfig;
 import com.kalioupo.equipment.network.ChargeSyncPayload;
 import com.kalioupo.equipment.registry.ModComponents;
 import com.kalioupo.equipment.registry.ModItems;
@@ -185,14 +184,19 @@ public final class AmethystSkill {
 		level.playSound(null, point.x, point.y, point.z, SoundEvents.LIGHTNING_BOLT_THUNDER,
 			SoundSource.WEATHER, 2.0F, 1.0F);
 
-		if (ModConfig.get().particlesEnabled()) {
-			for (int i = 0; i < 24; i++) {
-				double offsetX = (level.getRandom().nextDouble() - 0.5) * 3.0;
-				double offsetY = level.getRandom().nextDouble() * 2.0;
-				double offsetZ = (level.getRandom().nextDouble() - 0.5) * 3.0;
-				level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-					point.x + offsetX, point.y + offsetY, point.z + offsetZ, 1, 0.0, 0.0, 0.0, 0.05);
-			}
+		int sparks = switch (SkillParticles.level()) {
+			case SkillParticles.HIGH -> 24;
+			case SkillParticles.MEDIUM -> 12;
+			case SkillParticles.LOW -> 6;
+			default -> 0;
+		};
+
+		for (int i = 0; i < sparks; i++) {
+			double offsetX = (level.getRandom().nextDouble() - 0.5) * 3.0;
+			double offsetY = level.getRandom().nextDouble() * 2.0;
+			double offsetZ = (level.getRandom().nextDouble() - 0.5) * 3.0;
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+				point.x + offsetX, point.y + offsetY, point.z + offsetZ, 1, 0.0, 0.0, 0.0, 0.05);
 		}
 
 		// player attributed magic damage: counts as the player's kill, so looting, drops,

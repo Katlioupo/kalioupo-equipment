@@ -39,21 +39,32 @@ public final class ModConfig {
 	public int visibleRows = DEFAULT_VISIBLE_ROWS;
 
 	/**
-	 * Skill cast particles (sonic beam, lightning sparks, blink portal...). Purely cosmetic, so
-	 * players who find them distracting can switch them off without losing any gameplay.
+	 * Skill particle intensity: 0 = off, 1 = low, 2 = medium, 3 = high.
 	 *
 	 * <p>Boxed on purpose: an older config file has no such key, and a missing primitive would
-	 * deserialize as {@code false} - which would silently turn the effects off for everyone who
-	 * upgrades. {@code null} means "not configured yet", and counts as on.</p>
+	 * deserialize as 0 - which would silently turn every effect off for players who upgrade.
+	 * {@code null} means "not configured yet" and counts as high.</p>
 	 */
+	public Integer skillParticleLevel;
+
+	/** 1.2.11 wrote a plain boolean here; still read it so upgrading never resets the choice. */
 	public Boolean skillParticles;
 
-	public boolean particlesEnabled() {
-		return this.skillParticles == null || this.skillParticles;
+	public int particleLevel() {
+		if (this.skillParticleLevel != null) {
+			return Math.max(0, Math.min(3, this.skillParticleLevel));
+		}
+
+		if (this.skillParticles != null) {
+			return this.skillParticles ? 3 : 0;
+		}
+
+		return 3;
 	}
 
-	public void setSkillParticles(boolean value) {
-		this.skillParticles = value;
+	public void setParticleLevel(int value) {
+		this.skillParticleLevel = Math.max(0, Math.min(3, value));
+		this.skillParticles = null;
 	}
 
 	public static ModConfig get() {
@@ -99,6 +110,7 @@ public final class ModConfig {
 				if (read != null) {
 					config.capacity = clampCapacity(read.capacity);
 					config.visibleRows = clampRows(read.visibleRows);
+					config.skillParticleLevel = read.skillParticleLevel;
 					config.skillParticles = read.skillParticles;
 				}
 			} catch (IOException | JsonSyntaxException e) {

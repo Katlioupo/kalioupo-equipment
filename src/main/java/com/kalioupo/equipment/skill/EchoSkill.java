@@ -72,11 +72,17 @@ public final class EchoSkill {
 		level.playSound(null, eye.x, eye.y, eye.z, SoundEvents.WARDEN_SONIC_BOOM,
 			SoundSource.PLAYERS, 3.0F, 1.0F);
 
-		if (ModConfig.get().particlesEnabled()) {
-			for (double d = 0.0; d <= length; d += 0.8) {
-				Vec3 point = eye.add(look.scale(d));
-				level.sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
-			}
+		int density = SkillParticles.level();
+		double step = switch (density) {
+			case SkillParticles.HIGH -> 0.8;
+			case SkillParticles.MEDIUM -> 1.6;
+			case SkillParticles.LOW -> 3.2;
+			default -> 0.0;
+		};
+
+		for (double d = 0.0; d <= length && step > 0.0; d += step) {
+			Vec3 point = eye.add(look.scale(d));
+			level.sendParticles(ParticleTypes.SONIC_BOOM, point.x, point.y, point.z, 1, 0.0, 0.0, 0.0, 0.0);
 		}
 
 		DamageSource source = level.damageSources().sonicBoom(player);

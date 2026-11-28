@@ -46,12 +46,16 @@ public class ModMenuIntegration implements ModMenuApi {
 				.build());
 
 			category.addEntry(entries
-				.startBooleanToggle(
+				.startIntSlider(
 					Component.translatable("config.kalioupo_equipment.skill_particles"),
-					config.particlesEnabled())
-				.setDefaultValue(true)
+					config.particleLevel(),
+					0,
+					3)
+				.setDefaultValue(3)
+				.setTextGetter(value -> Component.translatable(
+					"config.kalioupo_equipment.skill_particles.value." + value))
 				.setTooltip(Component.translatable("config.kalioupo_equipment.skill_particles.tooltip"))
-				.setSaveConsumer(config::setSkillParticles)
+				.setSaveConsumer(config::setParticleLevel)
 				.build());
 
 			return builder.build();
