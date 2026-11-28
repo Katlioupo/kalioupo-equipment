@@ -1,5 +1,6 @@
 package com.kalioupo.equipment.skill;
 
+import com.kalioupo.equipment.config.ModConfig;
 import com.kalioupo.equipment.network.ShieldCooldownPayload;
 import com.kalioupo.equipment.registry.ModItems;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -88,11 +89,13 @@ public final class ShieldSkill {
 		level.playSound(null, center.x, center.y, center.z,
 			SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.6F, 0.9F);
 
-		for (int i = 0; i < 32; i++) {
-			double angle = i * (Math.PI * 2.0 / 32.0);
-			level.sendParticles(ParticleTypes.CLOUD,
-				center.x + Math.cos(angle) * 1.2, center.y + 0.2, center.z + Math.sin(angle) * 1.2,
-				1, Math.cos(angle) * 0.5, 0.1, Math.sin(angle) * 0.5, 0.08);
+		if (ModConfig.get().particlesEnabled()) {
+			for (int i = 0; i < 32; i++) {
+				double angle = i * (Math.PI * 2.0 / 32.0);
+				level.sendParticles(ParticleTypes.CLOUD,
+					center.x + Math.cos(angle) * 1.2, center.y + 0.2, center.z + Math.sin(angle) * 1.2,
+					1, Math.cos(angle) * 0.5, 0.1, Math.sin(angle) * 0.5, 0.08);
+			}
 		}
 
 		AABB area = new AABB(center, center).inflate(PUSH_RADIUS);

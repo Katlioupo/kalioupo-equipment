@@ -38,6 +38,24 @@ public final class ModConfig {
 	/** Number of rows the GUI shows at once, between 6 and 10. */
 	public int visibleRows = DEFAULT_VISIBLE_ROWS;
 
+	/**
+	 * Skill cast particles (sonic beam, lightning sparks, blink portal...). Purely cosmetic, so
+	 * players who find them distracting can switch them off without losing any gameplay.
+	 *
+	 * <p>Boxed on purpose: an older config file has no such key, and a missing primitive would
+	 * deserialize as {@code false} - which would silently turn the effects off for everyone who
+	 * upgrades. {@code null} means "not configured yet", and counts as on.</p>
+	 */
+	public Boolean skillParticles;
+
+	public boolean particlesEnabled() {
+		return this.skillParticles == null || this.skillParticles;
+	}
+
+	public void setSkillParticles(boolean value) {
+		this.skillParticles = value;
+	}
+
 	public static ModConfig get() {
 		if (instance == null) {
 			load();
@@ -81,6 +99,7 @@ public final class ModConfig {
 				if (read != null) {
 					config.capacity = clampCapacity(read.capacity);
 					config.visibleRows = clampRows(read.visibleRows);
+					config.skillParticles = read.skillParticles;
 				}
 			} catch (IOException | JsonSyntaxException e) {
 				KalioupoEquipment.LOGGER.warn("Failed to read config, using defaults", e);

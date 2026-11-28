@@ -45,6 +45,15 @@ public class ModMenuIntegration implements ModMenuApi {
 				.setSaveConsumer(config::setVisibleRows)
 				.build());
 
+			category.addEntry(entries
+				.startBooleanToggle(
+					Component.translatable("config.kalioupo_equipment.skill_particles"),
+					config.particlesEnabled())
+				.setDefaultValue(true)
+				.setTooltip(Component.translatable("config.kalioupo_equipment.skill_particles.tooltip"))
+				.setSaveConsumer(config::setSkillParticles)
+				.build());
+
 			return builder.build();
 		};
 	}

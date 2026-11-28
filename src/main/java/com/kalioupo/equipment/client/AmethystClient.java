@@ -1,6 +1,7 @@
 package com.kalioupo.equipment.client;
 
 import com.kalioupo.equipment.KalioupoEquipment;
+import com.kalioupo.equipment.config.ModConfig;
 import com.kalioupo.equipment.network.CastLightningPayload;
 import com.kalioupo.equipment.network.ChargeSyncPayload;
 import com.kalioupo.equipment.registry.ModItems;
@@ -121,7 +122,14 @@ public final class AmethystClient {
 			backdrop = 0xCC140B22; track = 0xFF2B1745; tintDim = 0xFF9B5DE5; tintFull = 0xFFE6A8FF;
 		}
 
-		boolean full = charge >= AmethystSkill.MAX_CHARGE;
+		// the bar fills towards what the *current* skill costs: a 60-point thunder cast is a full
+		// bar, not two thirds of one, which is what made it look like a charge bug
+		int need = starlight
+			? Math.max(1, com.kalioupo.equipment.skill.StarlightSkill.chargeCost(
+				client.player.getMainHandItem()))
+			: AmethystSkill.MAX_CHARGE;
+
+		boolean full = charge >= need;
 
 		// which skill this bar belongs to, so four modes are not guesswork
 		net.minecraft.network.chat.Component label;
@@ -136,11 +144,12 @@ public final class AmethystClient {
 		}
 
 		SkillBar.draw(graphics, SkillBar.top(graphics.guiHeight(), 0),
-			charge / (float) AmethystSkill.MAX_CHARGE, backdrop, track, tintDim, tintFull, label, full);
+			charge / (float) need, backdrop, track, tintDim, tintFull, label, full);
 	}
 
 	private static void spawnHandSparks(Minecraft client) {
-		if (charge < AmethystSkill.MAX_CHARGE || !holdingChargeable(client) || client.level == null) {
+		if (charge < AmethystSkill.MAX_CHARGE || !holdingChargeable(client) || client.level == null
+			|| !ModConfig.get().particlesEnabled()) {
 			return;
 		}
 
@@ -178,7 +187,7 @@ public final class AmethystClient {
 	 * parking a bright dot in the middle of the screen while you aim at something below you.</p>
 	 */
 	private static void spawnStarlightSparkle(Minecraft client) {
-		if (!holdingStarlight(client) || client.level == null) {
+		if (!holdingStarlight(client) || client.level == null || !ModConfig.get().particlesEnabled()) {
 			return;
 		}
 
